@@ -1,0 +1,14 @@
+- name: Include repo
+  include_tasks: repo.yml
+
+- name: Install packages
+  include_tasks: install.yml
+
+- name: Prepare database
+  include_tasks: database.yml
+
+- name: Configure Zabbix
+  include_tasks: configure.yml
+
+- name: Enable and start services
+  include_tasks: services.yml

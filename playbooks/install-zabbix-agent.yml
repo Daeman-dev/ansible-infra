@@ -1,0 +1,79 @@
+- name: Install and configure Zabbix Agent on Ubuntu 22.04
+  hosts: zabbix_agents
+  become: true
+  collections:
+    - community.zabbix
+
+  vars_files:
+    - ../group_vars/zabbix_agents.yml  # или просто rely на inventory/group_vars автозагрузку
+
+  tasks:
+    - name: Ensure prerequisites (apt-transport, wget, lsb-release)
+      apt:
+        name: [apt-transport-https, wget, lsb-release]
+        state: present
+        update_cache: yes
+      tags: deps
+
+    - name: Install Zabbix repository package (official)
+      ansible.builtin.get_url:
+        url: "https://repo.zabbix.com/zabbix/7.0/ubuntu/pool/main/z/zabbix-release/zabbix-release_latest_7.0+ubuntu22.04_all.deb"
+        dest: /tmp/zabbix-release.deb
+        mode: '0644'
+      tags: repo
+
+    - name: Install zabbix-release package
+      apt:
+        deb: /tmp/zabbix-release.deb
+        state: present
+      tags: repo
+
+    - name: Update apt cache
+      apt:
+        update_cache: yes
+      tags: repo
+
+    - name: Install zabbix agent package
+      apt:
+        name: "{{ zabbix_agent_package_name }}"
+        state: present
+      tags: install
+
+    - name: Write zabbix agent config
+      template:
+        src: zabbix_agentd.conf.j2
+        dest: /etc/zabbix/zabbix_agentd.conf
+        owner: root
+        group: root
+        mode: '0644'
+      notify: Restart zabbix-agent
+      tags: config
+
+    - name: Ensure zabbix agent service enabled and started
+      systemd:
+        name: zabbix-agent
+        state: started
+        enabled: true
+      tags: service
+
+    - name: Check if UFW installed
+      ansible.builtin.stat:
+        path: /usr/sbin/ufw
+      register: ufw_present
+
+    - name: Allow agent port 10050/tcp
+      ansible.builtin.ufw:
+        rule: allow
+        port: "10050"
+        proto: tcp
+      when: ufw_present.stat.exists
+      become: true
+      tags: firewall
+
+    - name: Enable ufw if present
+      ansible.builtin.ufw:
+        state: enabled
+      when: ufw_present.stat.exists
+      become: true
+      tags: firewall
+

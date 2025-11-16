@@ -1,0 +1,87 @@
+---
+# Ensure root has a password and can log in via mysql_native_password
+
+- name: Ensure MySQL root has password and native auth
+  ansible.builtin.command: >
+    mysql -uroot -e
+    "ALTER USER 'root'@'localhost'
+     IDENTIFIED WITH mysql_native_password
+     BY '{{ mysql_root_password }}';
+     FLUSH PRIVILEGES;"
+  args:
+    creates: /root/.my.cnf
+  register: root_pw_set
+  changed_when: root_pw_set.rc == 0
+
+# Create /root/.my.cnf for convenience (not required but useful)
+
+- name: Create /root/.my.cnf
+  ansible.builtin.copy:
+    dest: /root/.my.cnf
+    mode: '0600'
+    content: |
+      [client]
+      user=root
+      password={{ mysql_root_password }}
+  when: root_pw_set is changed or root_pw_set is succeeded
+
+# Ensure MySQL is running
+
+- name: Ensure MySQL is running
+  ansible.builtin.service:
+    name: mysql
+    state: started
+    enabled: true
+
+# Create database
+
+- name: Create Zabbix database
+  ansible.builtin.mysql_db:
+    name: "{{ zabbix_db_name }}"
+    encoding: utf8mb4
+    collation: utf8mb4_bin
+    state: present
+    login_user: root
+    login_password: "{{ mysql_root_password }}"
+
+# Create user
+
+- name: Create Zabbix user
+  ansible.builtin.mysql_user:
+    name: "{{ zabbix_db_user }}"
+    password: "{{ zabbix_db_password }}"
+    host: "localhost"
+    priv: "{{ zabbix_db_name }}.*:ALL"
+    state: present
+    login_user: root
+    login_password: "{{ mysql_root_password }}"
+
+# Enable trust_function_creators for schema import
+
+- name: Enable log_bin_trust_function_creators
+  ansible.builtin.mysql_variables:
+    variable: log_bin_trust_function_creators
+    value: 1
+    login_user: root
+    login_password: "{{ mysql_root_password }}"
+
+# Import schema
+
+- name: Import initial schema
+  ansible.builtin.command: >
+    bash -c "zcat /usr/share/zabbix-sql-scripts/mysql/server.sql.gz |
+    mysql --default-character-set=utf8mb4
+    -u root -p{{ mysql_root_password }}
+    {{ zabbix_db_name }}"
+  args:
+    creates: /var/lib/mysql/zabbix/items.ibd
+
+# Disable trust_function_creators back
+
+- name: Disable log_bin_trust_function_creators
+  ansible.builtin.mysql_variables:
+    variable: log_bin_trust_function_creators
+    value: 0
+    login_user: root
+    login_password: "{{ mysql_root_password }}"
+

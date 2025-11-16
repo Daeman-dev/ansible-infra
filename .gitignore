@@ -1,0 +1,23 @@
+
+# Python/Ansible
+*.pyc
+__pycache__/
+
+# Vaults and secrets
+*.vault
+*.secret
+group_vars/*vault*.yml
+host_vars/*vault*.yml
+
+# Logs and local files
+logs/
+ansible_project.tar.gz
+
+# Editor
+.vscode/
+.idea/
+*~ 
+*.swp
+
+# Mac
+.DS_Store

@@ -1,0 +1,12 @@
+# Zabbix server that agents should report to
+zabbix_server_address: "10.0.2.4"   
+
+zabbix_agent_package_name: "zabbix-agent"
+zabbix_agent_conf:
+  Server: "{{ zabbix_server_address }}"
+  ServerActive: "{{ zabbix_server_address }}"
+  HostnameItem: "system.hostname"
+  ListenPort: "10050"
+  LogFileSize: "0"
+  DebugLevel: "3"
+

@@ -1,0 +1,12 @@
+---
+- name: Restart and enable services
+  ansible.builtin.service:
+    name: "{{ item }}"
+    state: restarted
+    enabled: yes
+  loop:
+    - zabbix-server
+    - zabbix-agent
+    - nginx
+    - php8.1-fpm
+

@@ -1,0 +1,23 @@
+---
+# tasks file for roles/common
+- name: Ensure system is up to date
+  ansible.builtin.apt:
+    update_cache: yes
+    upgrade: dist
+    autoremove: yes
+  tags: update
+
+- name: Ensure basic tools installed
+  ansible.builtin.apt:
+    name:
+      - vim
+      - curl
+      - htop
+      - net-tools
+      - git
+    state: present
+  tags: base
+
+- name: Set timezone to UTC
+  ansible.builtin.command: timedatectl set-timezone UTC
+  tags: config

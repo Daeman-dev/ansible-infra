@@ -1,0 +1,5 @@
+---
+# Main task file for role zabbix_agent
+- name: Include install tasks
+  import_tasks: install.yml
+  when: false

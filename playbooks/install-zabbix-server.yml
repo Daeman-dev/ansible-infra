@@ -1,0 +1,5 @@
+- name: Install Zabbix Server on web nodes
+  hosts: web
+  become: true
+  roles:
+    - zabbix_server

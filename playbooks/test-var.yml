@@ -1,0 +1,8 @@
+- name: Test vars
+  hosts: all
+  gather_facts: false
+  tasks:
+    - name: Show zabbix_db_name
+      debug:
+        var: zabbix_db_name
+

@@ -1,0 +1,5 @@
+- name: Base configuration fort all servers
+  hosts: all
+  become: true
+  roles:
+    - common

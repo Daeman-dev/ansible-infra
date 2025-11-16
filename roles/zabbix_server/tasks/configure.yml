@@ -1,0 +1,15 @@
+---
+- name: Configure Zabbix server
+  ansible.builtin.template:
+    src: zabbix_server.conf.j2
+    dest: /etc/zabbix/zabbix_server.conf
+    mode: "0644"
+  notify: restart zabbix-server
+
+- name: Configure Nginx for Zabbix
+  ansible.builtin.template:
+    src: nginx.conf.j2
+    dest: /etc/zabbix/nginx.conf
+    mode: "0644"
+  notify: restart nginx
+
